@@ -1,0 +1,7 @@
+{$PANEL_DOMAIN} {
+    reverse_proxy remnawave:3000
+}
+
+{$BILLING_DOMAIN} {
+    reverse_proxy billing:4000
+}

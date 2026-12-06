@@ -1,0 +1,166 @@
+x-common: &common
+  ulimits:
+    nofile:
+      soft: 1048576
+      hard: 1048576
+  restart: always
+  networks:
+    - remnawave-network
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: 100m
+      max-file: 5
+
+services:
+  remnawave:
+    image: remnawave/backend:3
+    container_name: remnawave
+    hostname: remnawave
+    <<: [*common, *logging]
+    env_file: .env
+    volumes:
+      - valkey-socket:/var/run/valkey
+    ports:
+      - 127.0.0.1:3000:${APP_PORT:-3000}
+      - 127.0.0.1:3001:${METRICS_PORT:-3001}
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -f http://localhost:${METRICS_PORT:-3001}/health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      remnawave-db:
+        condition: service_healthy
+      remnawave-redis:
+        condition: service_healthy
+
+  remnawave-db:
+    image: postgres:18.4
+    container_name: remnawave-db
+    hostname: remnawave-db
+    shm_size: 512mb
+    <<: [*common, *logging]
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+      - TZ=UTC
+    ports:
+      - 127.0.0.1:6767:5432
+    volumes:
+      - remnawave-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 3s
+      timeout: 10s
+      retries: 3
+
+  remnawave-redis:
+    image: valkey/valkey:9-alpine
+    container_name: remnawave-redis
+    hostname: remnawave-redis
+    <<: [*common, *logging]
+    volumes:
+      - valkey-socket:/var/run/valkey
+    command: >
+      valkey-server
+      --save ""
+      --appendonly no
+      --maxmemory-policy noeviction
+      --loglevel warning
+      --unixsocket /var/run/valkey/valkey.sock
+      --unixsocketperm 777
+      --port 0
+    healthcheck:
+      test: ['CMD', 'valkey-cli', '-s', '/var/run/valkey/valkey.sock', 'ping']
+      interval: 3s
+      timeout: 3s
+      retries: 3
+
+  billing-db:
+    image: postgres:18.4
+    container_name: billing-db
+    hostname: billing-db
+    shm_size: 256mb
+    <<: [*common, *logging]
+    environment:
+      - POSTGRES_USER=billing
+      - POSTGRES_PASSWORD=${BILLING_DB_PASSWORD}
+      - POSTGRES_DB=billing
+      - TZ=UTC
+    volumes:
+      - billing-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U billing -d billing']
+      interval: 3s
+      timeout: 10s
+      retries: 5
+
+  billing:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: vpn-billing
+    hostname: vpn-billing
+    <<: [*common, *logging]
+    env_file: .env
+    environment:
+      - PORT=4000
+      - DATABASE_URL=postgresql://billing:${BILLING_DB_PASSWORD}@billing-db:5432/billing?schema=public
+      - REMNAWAVE_PANEL_URL=http://remnawave:3000
+    volumes:
+      - ../backend/config:/app/config:ro
+    ports:
+      - 127.0.0.1:4000:4000
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:4000/api/v1/health || exit 1']
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    depends_on:
+      billing-db:
+        condition: service_healthy
+      remnawave:
+        condition: service_started
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: vpn-caddy
+    <<: [*common, *logging]
+    environment:
+      - PANEL_DOMAIN=${PANEL_DOMAIN}
+      - BILLING_DOMAIN=${BILLING_DOMAIN}
+    ports:
+      - 80:80
+      - 443:443
+      - 443:443/udp
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - remnawave
+      - billing
+
+networks:
+  remnawave-network:
+    name: remnawave-network
+    driver: bridge
+    external: false
+
+volumes:
+  remnawave-db-data:
+    name: remnawave-db-data
+  valkey-socket:
+    name: valkey-socket
+  billing-db-data:
+    name: billing-db-data
+  caddy-data:
+    name: caddy-data
+  caddy-config:
+    name: caddy-config

@@ -95,6 +95,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     _updateVisible(state);
     if (state == AppLifecycleState.resumed) {
       unawaited(ref.read(locationPermissionsProvider.notifier).refresh());
+      unawaited(ref.read(accountProvider.notifier).onAppResumed());
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) {
           return;

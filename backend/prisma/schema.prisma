@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Tier {
+  FREE
+  PRO
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  CANCELED
+}
+
+/// Тариф. Создаётся из config/plans.json при старте, далее редактируется через админ API.
+model Plan {
+  code                 String   @id
+  name                 String
+  tier                 Tier
+  /// Цена в минимальных единицах валюты (копейки/центы)
+  price                Int      @default(0)
+  currency             String   @default("RUB")
+  /// 0 = бессрочно
+  durationDays         Int      @default(0)
+  /// 0 = безлимит
+  trafficLimitGb       Int      @default(0)
+  /// NO_RESET | DAY | WEEK | MONTH | MONTH_ROLLING
+  trafficResetStrategy String   @default("NO_RESET")
+  /// 0 = без ограничения устройств
+  deviceLimit          Int      @default(0)
+  /// UUID internal squads Remnawave (какие серверы доступны)
+  internalSquadUuids   String[] @default([])
+  externalSquadUuid    String?
+  features             String[] @default([])
+  isActive             Boolean  @default(true)
+  sortOrder            Int      @default(0)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+/// Устройство (бесплатный пользователь без регистрации). Идентифицируется по HWID.
+model Device {
+  id                String    @id @default(uuid())
+  hwid              String    @unique
+  os                String?
+  osVersion         String?
+  model             String?
+  remnawaveUserId   Int?      @unique
+  remnawaveUsername String    @unique
+  subscriptionUrl   String?
+  /// Когда параметры бесплатного тарифа последний раз применялись к пользователю Remnawave
+  planSyncedAt      DateTime?
+  accountId         String?
+  account           Account?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  createdAt         DateTime  @default(now())
+  lastSeenAt        DateTime  @default(now())
+
+  @@index([accountId])
+}
+
+/// Аккаунт с email/паролем — нужен для покупки и использования Pro.
+model Account {
+  id                String    @id @default(uuid())
+  email             String    @unique
+  passwordHash      String
+  remnawaveUserId   Int?      @unique
+  remnawaveUsername String?   @unique
+  subscriptionUrl   String?
+  /// Последний купленный/выданный Pro-тариф
+  planCode          String?
+  proExpiresAt      DateTime?
+  planSyncedAt      DateTime?
+  devices           Device[]
+  payments          Payment[]
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+}
+
+model Payment {
+  id              String        @id @default(uuid())
+  accountId       String
+  account         Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  planCode        String
+  provider        String
+  amount          Int
+  currency        String
+  status          PaymentStatus @default(PENDING)
+  externalId      String?
+  confirmationUrl String?
+  meta            Json?
+  createdAt       DateTime      @default(now())
+  paidAt          DateTime?
+
+  @@unique([provider, externalId])
+  @@index([accountId])
+}

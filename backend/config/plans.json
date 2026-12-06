@@ -1,0 +1,47 @@
+{
+  "$comment": "Тарифы по умолчанию. Создаются при первом старте (существующие не перезаписываются, если PLANS_OVERWRITE_ON_START=false). Цена — в копейках. internalSquadUuids — UUID internal squads из панели Remnawave (Internal Squads), определяют доступные серверы. Пустой массив = squads не назначаются.",
+  "plans": [
+    {
+      "code": "free",
+      "name": "Бесплатный",
+      "tier": "FREE",
+      "price": 0,
+      "currency": "RUB",
+      "durationDays": 0,
+      "trafficLimitGb": 10,
+      "trafficResetStrategy": "MONTH",
+      "deviceLimit": 1,
+      "internalSquadUuids": [],
+      "features": ["10 ГБ в месяц", "1 устройство", "Базовые серверы"],
+      "sortOrder": 0
+    },
+    {
+      "code": "pro_month",
+      "name": "Pro — 1 месяц",
+      "tier": "PRO",
+      "price": 19900,
+      "currency": "RUB",
+      "durationDays": 30,
+      "trafficLimitGb": 0,
+      "trafficResetStrategy": "NO_RESET",
+      "deviceLimit": 5,
+      "internalSquadUuids": [],
+      "features": ["Безлимитный трафик", "До 5 устройств", "Все серверы"],
+      "sortOrder": 10
+    },
+    {
+      "code": "pro_year",
+      "name": "Pro — 12 месяцев",
+      "tier": "PRO",
+      "price": 179000,
+      "currency": "RUB",
+      "durationDays": 365,
+      "trafficLimitGb": 0,
+      "trafficResetStrategy": "NO_RESET",
+      "deviceLimit": 5,
+      "internalSquadUuids": [],
+      "features": ["Безлимитный трафик", "До 5 устройств", "Все серверы", "Выгода 25%"],
+      "sortOrder": 20
+    }
+  ]
+}

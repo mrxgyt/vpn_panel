@@ -205,6 +205,7 @@ class Bootstrap {
       await _container.read(setupActionProvider.notifier).initStatus();
     }
     _container.read(initProvider.notifier).value = true;
+    unawaited(_container.read(accountProvider.notifier).bootstrapSync());
     unawaited(_refreshProfilesAfterStart());
     unawaited(_container.read(resourcesActionProvider.notifier).autoUpdate());
     await bootGuard.markRunning();

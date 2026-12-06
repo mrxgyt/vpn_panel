@@ -1,0 +1,42 @@
+{
+  "name": "vpn-billing-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Billing/auth backend: Free/Pro plans on top of Remnawave panel",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "prisma generate && tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "start:prod": "prisma migrate deploy && node dist/main.js",
+    "dev": "nest start --watch",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test --require ts-node/register test/*.test.ts",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:deploy": "prisma migrate deploy"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/jwt": "^11.0.0",
+    "@nestjs/platform-express": "^11.1.0",
+    "@nestjs/throttler": "^6.4.0",
+    "@prisma/client": "~6.19.0",
+    "@remnawave/backend-contract": "3.4.21",
+    "axios": "^1.7.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.0",
+    "@nestjs/testing": "^11.2.12",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.0",
+    "prisma": "~6.19.0",
+    "ts-node": "^10.9.2",
+    "typescript": "~5.7.0"
+  }
+}

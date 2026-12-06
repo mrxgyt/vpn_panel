@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/account/account.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -85,6 +86,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     );
     final simple = ref.watch(simpleModeProvider);
     final items = [
+      const _AccountSection(),
       Consumer(
         builder: (_, ref, _) {
           final state = ref.watch(moreToolsSelectorStateProvider);
@@ -146,6 +148,47 @@ class _DashboardItem extends ConsumerWidget {
       subtitle: Text(controller),
       trailing: const GlyphIcon(AppGlyphs.link),
       onTap: () => unawaited(launchUrl(Uri.parse(url))),
+    );
+  }
+}
+
+class _AccountSection extends ConsumerWidget {
+  const _AccountSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = AccountStrings.of(context);
+    final state = ref.watch(accountProvider);
+    final sub = state.subscription;
+    final subtitle = switch (sub) {
+      null => strings.notLoggedInHint,
+      final s when s.account != null => '${s.planName} · ${s.account!.email}',
+      final s => s.planName,
+    };
+    return Column(
+      children: [
+        generateSection(
+          title: strings.cardTitle,
+          items: [
+            ListItem(
+              leading: GlyphIcon(
+                state.isPro ? AppGlyphs.sparkle : AppGlyphs.account,
+              ),
+              title: Text(strings.accountTitle),
+              subtitle: Text(subtitle),
+              trailing: const GlyphIcon(AppGlyphs.chevronForward, size: 18),
+              onTap: () => unawaited(showAccountSheet(context)),
+            ),
+            ListItem(
+              leading: const GlyphIcon(AppGlyphs.sparkle),
+              title: Text(state.isPro ? strings.extendPro : strings.getPro),
+              trailing: const GlyphIcon(AppGlyphs.chevronForward, size: 18),
+              onTap: () => unawaited(showPlansSheet(context)),
+            ),
+          ],
+        ),
+        const ListSectionGap(),
+      ],
     );
   }
 }

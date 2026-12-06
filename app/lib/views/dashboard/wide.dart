@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/account/account.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -110,6 +111,7 @@ class WideDashboard extends ConsumerStatefulWidget {
 
 class _WideDashboardState extends ConsumerState<WideDashboard> {
   double? _announcementHeight;
+  double? _accountHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -146,6 +148,7 @@ class _WideDashboardState extends ConsumerState<WideDashboard> {
     // An announcement not yet measured could outgrow a row that fills.
     final bottomLast =
         last?.kind == WideRowKind.bottom &&
+        _accountHeight != null &&
         (_announcementHeight != null ||
             rows.every((row) => row.kind != WideRowKind.announcement));
     return LayoutBuilder(
@@ -158,8 +161,10 @@ class _WideDashboardState extends ConsumerState<WideDashboard> {
           start: base.start + inset,
           end: base.end + inset,
         );
+        final accountRowHeight = (_accountHeight ?? 0) + gap;
         final rowsHeight =
             padding.vertical +
+            accountRowHeight +
             gap * (rows.length - 1) +
             rows
                 .where((row) => !bottomLast || row != last)
@@ -222,7 +227,19 @@ class _WideDashboardState extends ConsumerState<WideDashboard> {
               padding: padding,
               child: Column(
                 spacing: gap,
-                children: [for (final row in rows) rowOf(row)],
+                children: [
+                  MeasureSize(
+                    onChanged: (size) {
+                      if (mounted && size.height != _accountHeight) {
+                        setState(() => _accountHeight = size.height);
+                      }
+                    },
+                    child: const RepaintBoundary(
+                      child: AccountDashboardCard(),
+                    ),
+                  ),
+                  for (final row in rows) rowOf(row),
+                ],
               ),
             ),
           ),
