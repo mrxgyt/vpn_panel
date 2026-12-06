@@ -10,4 +10,6 @@
 !backend/src/**
 !backend/config
 !backend/config/**
+!backend/scripts
+!backend/scripts/**
 !panel/Dockerfile

@@ -12,6 +12,8 @@ const EnvSchema = z.object({
     CORS_ORIGINS: z.string().default('*'),
 
     DATABASE_URL: z.string().min(1),
+    /** Имя схемы PostgreSQL для таблиц биллинга (позволяет делить одну БД с Remnawave без конфликтов) */
+    DB_SCHEMA: z.string().default('billing'),
 
     JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 chars'),
     DEVICE_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(365),

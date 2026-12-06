@@ -9,6 +9,7 @@ import { Test } from '@nestjs/testing';
 import { PaymentStatus, Tier } from '@prisma/client';
 
 import { AppModule } from '../src/app.module';
+import { withDatabaseSchema } from '../src/config/db-url';
 import { ENV, Env } from '../src/config/env';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { RemnawaveService, RemnawaveUserParams } from '../src/remnawave/remnawave.service';
@@ -247,6 +248,7 @@ describe('Billing API E2E', () => {
         PORT: 0,
         CORS_ORIGINS: '*',
         DATABASE_URL: 'postgresql://unused',
+        DB_SCHEMA: 'billing',
         JWT_SECRET: 'test-jwt-secret-must-be-at-least-32-chars-long',
         DEVICE_TOKEN_TTL_DAYS: 365,
         ACCESS_TOKEN_TTL_DAYS: 30,
@@ -299,6 +301,17 @@ describe('Billing API E2E', () => {
         const data: any = await res.json();
         return { status: res.status, data };
     }
+
+    it('appends schema=billing safely when sharing a single Postgres addon', () => {
+        assert.equal(
+            withDatabaseSchema('postgresql://u:p@host:5432/nfdb?sslmode=require', 'billing'),
+            'postgresql://u:p@host:5432/nfdb?sslmode=require&schema=billing',
+        );
+        assert.equal(
+            withDatabaseSchema('postgresql://u:p@host:5432/nfdb?schema=public', 'billing'),
+            'postgresql://u:p@host:5432/nfdb?schema=public',
+        );
+    });
 
     it('covers full Free -> Register -> Pay -> Admin Confirm -> Pro flow', async () => {
         // 1. Public plans
