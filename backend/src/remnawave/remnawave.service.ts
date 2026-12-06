@@ -45,14 +45,22 @@ export class RemnawaveApiError extends Error {
 export class RemnawaveService {
     private readonly logger = new Logger(RemnawaveService.name);
     private readonly http: AxiosInstance;
+    private readonly configured: boolean;
 
     constructor(@Inject(ENV) env: Env) {
+        const token = env.REMNAWAVE_API_TOKEN.trim();
+        this.configured = token.length > 0 && token !== 'pending_setup' && token !== 'paste_remnawave_api_token_here';
+        if (!this.configured) {
+            this.logger.warn(
+                'REMNAWAVE_API_TOKEN is not configured yet — health & plans endpoints work, user provisioning will return 503 until token is set.',
+            );
+        }
         this.http = axios.create({
             baseURL: env.REMNAWAVE_PANEL_URL.replace(/\/+$/, ''),
             timeout: 30_000,
             headers: {
-                Authorization: `Bearer ${env.REMNAWAVE_API_TOKEN}`,
-                // Позволяют обращаться к панели напрямую по docker-сети (http://remnawave:3000)
+                Authorization: `Bearer ${token}`,
+                // Позволяют обращаться к панели напрямую по внутренней сети (http://remnawave:3000)
                 'x-forwarded-for': '127.0.0.1',
                 'x-forwarded-proto': 'https',
                 ...(env.REMNAWAVE_CADDY_API_KEY ? { 'X-Api-Key': env.REMNAWAVE_CADDY_API_KEY } : {}),
@@ -61,6 +69,9 @@ export class RemnawaveService {
     }
 
     private async request<T>(method: string, url: string, data?: unknown): Promise<T> {
+        if (!this.configured) {
+            throw new RemnawaveApiError('REMNAWAVE_API_TOKEN is not configured', 503);
+        }
         try {
             const res = await this.http.request<T>({ method: method as Method, url, data });
             return res.data;

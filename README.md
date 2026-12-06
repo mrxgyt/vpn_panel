@@ -4,7 +4,8 @@
 
 - [`app/`](app) — клиентское приложение на Flutter (**FlClashX**, ядро mihomo) для Android, Windows, macOS и Linux с автоматическим Free-тарифом по HWID, входом/регистрацией по email, экраном тарифов и покупкой Pro.
 - [`backend/`](backend) — сервис биллинга и авторизации на **NestJS + Prisma + PostgreSQL** (`@remnawave/backend-contract`), который создаёт и обновляет пользователей в панели Remnawave, хранит тарифы и обрабатывает платежи (шаблоны `manual`, `yookassa`, `cryptobot`).
-- [`panel/`](panel) — Docker-стек развёртывания (**Remnawave Panel + Postgres + Valkey + Billing + Caddy HTTPS**).
+- [`panel/`](panel) — Docker-стек развёртывания (**Remnawave Panel + Postgres + Valkey + Billing + Caddy HTTPS**) и [`panel/Dockerfile`](panel/Dockerfile) для PaaS.
+- [`northflank/`](northflank/README.md) — пошаговый деплой панели и биллинга напрямую из GitHub на **Northflank** (с корневым [`Dockerfile`](Dockerfile)).
 - [`docs/`](docs) — локальная копия документации Remnawave (справочник по установке нод, API и заголовкам).
 
 ---

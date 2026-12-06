@@ -19,12 +19,16 @@ const EnvSchema = z.object({
 
     ADMIN_TOKEN: z.string().min(24, 'ADMIN_TOKEN must be at least 24 chars'),
 
-    REMNAWAVE_PANEL_URL: z.string().url(),
-    REMNAWAVE_API_TOKEN: z.string().min(1),
+    REMNAWAVE_PANEL_URL: z.string().url().default('http://remnawave:3000'),
+    /** Можно оставить пустым при самом первом запуске до создания токена в панели */
+    REMNAWAVE_API_TOKEN: z.string().default(''),
     /** Опционально: если панель закрыта Caddy с X-Api-Key */
     REMNAWAVE_CADDY_API_KEY: z.string().optional(),
 
     FREE_PLAN_CODE: z.string().default('free'),
+    /** Опционально: UUID internal squads из Remnawave через запятую (удобно для PaaS/Northflank) */
+    FREE_SQUAD_UUIDS: z.string().default(''),
+    PRO_SQUAD_UUIDS: z.string().default(''),
     /** Дата окончания для бесплатных пользователей в Remnawave (там expireAt обязателен) */
     FREE_EXPIRE_AT: z.string().default('2099-12-31T00:00:00.000Z'),
     PLANS_FILE: z.string().default('config/plans.json'),

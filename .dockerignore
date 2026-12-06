@@ -1,0 +1,13 @@
+*
+!backend/package.json
+!backend/package-lock.json
+!backend/tsconfig.json
+!backend/tsconfig.build.json
+!backend/nest-cli.json
+!backend/prisma
+!backend/prisma/**
+!backend/src
+!backend/src/**
+!backend/config
+!backend/config/**
+!panel/Dockerfile

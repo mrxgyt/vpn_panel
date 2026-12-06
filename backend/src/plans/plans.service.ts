@@ -67,8 +67,41 @@ export class PlansService implements OnModuleInit {
         @Inject(ENV) private readonly env: Env,
     ) {}
 
+    private static parseSquadEnv(raw: string): string[] {
+        return raw
+            .split(',')
+            .map((s) => s.trim())
+            .filter((s) => s.length > 0);
+    }
+
     async onModuleInit(): Promise<void> {
         await this.seedFromFile();
+        await this.applyEnvSquadOverrides();
+    }
+
+    private async applyEnvSquadOverrides(): Promise<void> {
+        const freeSquads = PlansService.parseSquadEnv(this.env.FREE_SQUAD_UUIDS);
+        const proSquads = PlansService.parseSquadEnv(this.env.PRO_SQUAD_UUIDS);
+        if (freeSquads.length > 0) {
+            const plans = await this.prisma.plan.findMany({ where: { tier: Tier.FREE } });
+            for (const plan of plans) {
+                await this.prisma.plan.upsert({
+                    where: { code: plan.code },
+                    create: { ...plan, internalSquadUuids: freeSquads },
+                    update: { internalSquadUuids: freeSquads },
+                });
+            }
+        }
+        if (proSquads.length > 0) {
+            const plans = await this.prisma.plan.findMany({ where: { tier: Tier.PRO } });
+            for (const plan of plans) {
+                await this.prisma.plan.upsert({
+                    where: { code: plan.code },
+                    create: { ...plan, internalSquadUuids: proSquads },
+                    update: { internalSquadUuids: proSquads },
+                });
+            }
+        }
     }
 
     async seedFromFile(): Promise<void> {

@@ -254,6 +254,8 @@ describe('Billing API E2E', () => {
         REMNAWAVE_PANEL_URL: 'http://panel.local',
         REMNAWAVE_API_TOKEN: 'rw-token',
         FREE_PLAN_CODE: 'free',
+        FREE_SQUAD_UUIDS: '',
+        PRO_SQUAD_UUIDS: '',
         FREE_EXPIRE_AT: '2099-12-31T00:00:00.000Z',
         PLANS_FILE: 'config/plans.json',
         PLANS_OVERWRITE_ON_START: false,
