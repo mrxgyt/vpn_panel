@@ -8,6 +8,8 @@ const bool = z
 const EnvSchema = z.object({
     NODE_ENV: z.string().default('development'),
     PORT: z.coerce.number().int().default(4000),
+    /** Приоритетный порт биллинга (чтобы не конфликтовать с PORT=3000 от PaaS в едином контейнере с панелью) */
+    BILLING_PORT: z.coerce.number().int().optional(),
     /** Через запятую; * = любой */
     CORS_ORIGINS: z.string().default('*'),
 
@@ -21,7 +23,7 @@ const EnvSchema = z.object({
 
     ADMIN_TOKEN: z.string().min(24, 'ADMIN_TOKEN must be at least 24 chars'),
 
-    REMNAWAVE_PANEL_URL: z.string().url().default('http://remnawave:3000'),
+    REMNAWAVE_PANEL_URL: z.string().url().default('http://127.0.0.1:3000'),
     /** Можно оставить пустым при самом первом запуске до создания токена в панели */
     REMNAWAVE_API_TOKEN: z.string().default(''),
     /** Опционально: если панель закрыта Caddy с X-Api-Key */

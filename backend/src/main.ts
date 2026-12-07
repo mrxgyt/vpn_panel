@@ -28,8 +28,9 @@ async function bootstrap() {
 
     app.enableCors({ origin: origins, credentials: true });
 
-    await app.listen(env.PORT);
-    Logger.log(`Billing backend listening on port ${env.PORT}`, 'Bootstrap');
+    const listenPort = env.BILLING_PORT ?? env.PORT;
+    await app.listen(listenPort);
+    Logger.log(`Billing backend listening on port ${listenPort}`, 'Bootstrap');
 }
 
 bootstrap();

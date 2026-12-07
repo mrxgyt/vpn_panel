@@ -12,4 +12,6 @@
 !backend/config/**
 !backend/scripts
 !backend/scripts/**
+!northflank
+!northflank/start-all.sh
 !panel/Dockerfile

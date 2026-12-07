@@ -1,86 +1,74 @@
-# Деплой на Northflank с 1 аддоном (Free Tier: 2 Services + 1 PostgreSQL Addon)
+# Деплой на Northflank: ВСЕГО 1 Сервис + 1 PostgreSQL Addon
 
-Проект настроен так, чтобы уложиться в **1 аддон** (и бесплатный тариф Northflank Sandbox — 2 сервиса + 1 аддон):
+Корневой `/Dockerfile` объединяет в **один контейнер**:
+1. **Панель Remnawave** (порт `3000`) — админка и выдача VPN-подписок `/api/sub/*`.
+2. **Биллинг приложения** (порт `4000`) — бесплатный тариф по HWID, регистрация, тарифы и оплата Pro `/api/v1/*`.
+3. **Встроенный Valkey/Redis** — работает внутри контейнера в оперативной памяти.
 
-- **Redis-аддон больше не нужен:** локальный `valkey-server` уже встроен прямо внутрь контейнера панели (`/panel/Dockerfile`) и запускается автоматически.
-- **Второй PostgreSQL-аддон не нужен:** оба сервиса подключаются к **одной и той же базе PostgreSQL**. Панель Remnawave работает в схеме `public`, а сервис `billing` автоматически создаёт и использует отдельную схему `billing` (`DB_SCHEMA=billing`), поэтому таблицы и миграции не пересекаются.
+### Хватит ли `0.5 vCPU / 512 MB`?
+По умолчанию включён `LOW_MEMORY_MODE=true`:
+- убран тяжёлый `pm2-runtime` (экономия ~70 МБ RAM);
+- миграции БД запускаются строго по очереди до старта серверов (нет пика памяти при старте);
+- кэш Valkey ограничен `24 MB` (`allkeys-lru`), а процессы Node.js запущены с `--optimize-for-size` и ужатыми лимитами кучи V8 (`144 / 80 / 64 / 80 MB`), плюс старт разнесён по времени под `0.5 vCPU`.
 
-> **Важно:** на Northflank разворачивается управляющая часть (панель Remnawave + API биллинга + PostgreSQL). Сами VPN-ноды (`remnawave-node` / Xray) ставятся на обычные VPS в нужных странах (`docs/docs/install/remnawave-node.md`).
+Благодаря этому стек потребляет около **360–460 МБ RAM** и запускается на **0.5 vCPU / 512 MB** (подойдёт для старта, тестов и первых десятков/сотен пользователей, так как сам VPN-трафик идёт через отдельные VPS-ноды, а не через панель). Когда пользователей и нод станет много, для запаса без риска OOM-рестартов рекомендуется поднять план до **1 GB RAM** и поставить `LOW_MEMORY_MODE=false`.
 
 ---
 
-## Шаг 1. Создайте всего 1 Addon в проекте Northflank
+## Шаг 1. Создайте 1 Addon PostgreSQL
 
-1. Создайте проект в Northflank.
-2. Добавьте **1 аддон PostgreSQL** (например, `vpn-db`, версия 17 или 18).
+В проекте Northflank создайте **1 аддон PostgreSQL** (например, `vpn-db`, версия 17 или 18).
 
 ---
 
-## Шаг 2. Сервис 1 — Панель Remnawave (`remnawave`)
+## Шаг 2. Создайте 1 Combined Service
 
-Создайте **Combined Service**:
 - **Repository:** `mrxgyt/vpn_panel`, ветка `main`
-- **Build Type:** `Dockerfile`
-- **Dockerfile path:** `/panel/Dockerfile`
-- **Build context:** `/`
-- **Ports:** порт `3000`, протокол `HTTP`, включите **Publicly expose this port** (Northflank выдаст домен вида `p01--remnawave--xxxx.code.run`)
-- **Link Addon / Environment Variables:** привяжите `POSTGRES_URI_ADMIN` (или `POSTGRES_URI`) из аддона `vpn-db` в переменную `DATABASE_URL` и задайте:
+- **Build options** (оставьте значения по умолчанию!):
+  - **Build type:** `Dockerfile`
+  - **Build context:** `/`
+  - **Dockerfile location:** `/Dockerfile`
+- **Networking (откройте 2 порта в этом одном сервисе):**
+  1. Порт **`3000`** → протокол `HTTP` → включите **Publicly expose this port** *(это будет домен вашей админ-панели Remnawave)*
+  2. Нажмите **Add port**: порт **`4000`** → протокол `HTTP` → включите **Publicly expose this port** *(это будет домен API для мобильного приложения)*
+- **Environment Variables:**
+  Привяжите `POSTGRES_URI_ADMIN` (или `POSTGRES_URI`) из вашего PostgreSQL-аддона в переменную **`DATABASE_URL`**, а ниже вставьте:
 
 ```env
 APP_PORT=3000
-METRICS_PORT=3001
-API_INSTANCES=1
-DATABASE_URL=<POSTGRES_URI_ADMIN из аддона vpn-db>
-APP_SECRET=<случайная строка 64+ hex-символа>
+BILLING_PORT=4000
+LOW_MEMORY_MODE=true
+DB_SCHEMA=billing
+CORS_ORIGINS=*
+
+APP_SECRET=a7f39c1e5b82d4069e3a7c1f5b8d2046a9c3e7f1b5d82046c9e3a7f1b5d80246
 METRICS_USER=admin
-METRICS_PASS=<случайный пароль>
+METRICS_PASS=MetricsPass94827163
 FRONT_END_DOMAIN=*
-PANEL_DOMAIN=<выданный Northflank домен панели без https://>
-SUB_PUBLIC_DOMAIN=<выданный Northflank домен панели без https://>/api/sub
+SUB_PUBLIC_DOMAIN=temp.domain.com/api/sub
 SHORT_UUID_METHOD=nanoid
 SHORT_UUID_LENGTH=16
 SERVICE_SNI_VERIFICATION=true
-```
 
-*(Переменные `REDIS_*` указывать не нужно — встроенный Valkey уже настроен внутри образа.)*
-
-После запуска откройте `https://<домен-панели>`:
-1. Зарегистрируйте первого администратора.
-2. В **Settings → API Tokens** создайте API-токен.
-3. Подключите VPS-ноды и создайте в **Internal Squads** сквады `Free` и `Pro` (скопируйте их UUID).
-
----
-
-## Шаг 3. Сервис 2 — Биллинг (`billing`)
-
-Создайте второй **Combined Service**:
-- **Repository:** `mrxgyt/vpn_panel`, ветка `main`
-- **Build Type:** `Dockerfile`
-- **Dockerfile path:** `/Dockerfile` (выбран по умолчанию)
-- **Build context:** `/`
-- **Ports:** порт `4000`, протокол `HTTP`, включите **Publicly expose this port**
-- **Health check:** HTTP GET `/api/v1/health` на порт `4000`
-- **Link Addon / Environment Variables:** привяжите **тот же самый** `POSTGRES_URI_ADMIN` из аддона `vpn-db` в `DATABASE_URL` (скрипт старта сам добавит `&schema=billing`):
-
-```env
-NODE_ENV=production
-PORT=4000
-CORS_ORIGINS=*
-DATABASE_URL=<тот же POSTGRES_URI_ADMIN из аддона vpn-db>
-DB_SCHEMA=billing
-JWT_SECRET=<случайная строка от 32 символов>
-ADMIN_TOKEN=<случайная строка от 24 символов>
-REMNAWAVE_PANEL_URL=https://<выданный-домен-панели>
-REMNAWAVE_API_TOKEN=<токен из Settings -> API Tokens панели>
-PUBLIC_URL=https://<выданный-домен-биллинга>
+JWT_SECRET=d4918c72a6e30b5f19c84d27e6a30b5f91c84d27e6a30b5f
+ADMIN_TOKEN=VpnAdminToken_938472615049
 PAYMENT_PROVIDERS=manual
 PAYMENT_DEFAULT_PROVIDER=manual
-FREE_SQUAD_UUIDS=<UUID бесплатного сквада>
-PRO_SQUAD_UUIDS=<UUID Pro-сквада>
 ```
+
+*(Переменную `REMNAWAVE_PANEL_URL` указывать не нужно — внутри одного контейнера биллинг сам обращается к панели по `http://127.0.0.1:3000`.)*
 
 ---
 
-## Шаг 4. Привязка домена к приложению
+## Шаг 3. Первичная настройка после запуска (2 минуты)
 
-Проверьте `https://<выданный-домен-биллинга>/api/v1/health` (`{"ok":true}`) и пришлите выданный домен сервиса `billing` — мы пропишем `https://<выданный-домен-биллинга>/api/v1` в приложении `app/`.
+Когда сервис соберётся, Northflank покажет **два публичных домена** — для порта `3000` (панель) и для порта `4000` (биллинг):
+
+1. В переменных окружения сервиса замените `temp.domain.com` в `SUB_PUBLIC_DOMAIN` на `<домен-порта-3000>/api/sub` (без `https://`).
+2. Откройте `https://<домен-порта-3000>`, создайте администратора панели и в **Settings → API Tokens** выпустите токен.
+3. Добавьте этот токен в переменные окружения того же сервиса:
+   ```env
+   REMNAWAVE_API_TOKEN=<ваш_токен_из_панели>
+   ```
+   *(Туда же позже можно добавить `FREE_SQUAD_UUIDS` и `PRO_SQUAD_UUIDS` после подключения VPS-нод.)*
+4. Проверьте `https://<домен-порта-4000>/api/v1/health` → `{"ok":true}` и пришлите `<домен-порта-4000>` для добавления в приложение `app/`.
