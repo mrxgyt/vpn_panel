@@ -8,12 +8,15 @@ LOW_MEM="${LOW_MEMORY_MODE:-true}"
 
 echo "[all-in-one] Starting unified VPN stack (Remnawave:${APP_PORT} + Billing:${BILLING_PORT}, LOW_MEMORY_MODE=${LOW_MEM})"
 
-# 1. Встроенный Valkey/Redis (если внешний REDIS_HOST не задан)
+# 1. Встроенный Valkey/Redis (если внешний REDIS_HOST не задан пользователем)
+# Важно: Remnawave запрещает одновременно задавать REDIS_SOCKET и REDIS_HOST/REDIS_PORT!
 if [ -z "${REDIS_HOST:-}" ] || [ "${REDIS_HOST}" = "127.0.0.1" ] || [ "${REDIS_HOST}" = "localhost" ]; then
   mkdir -p /var/run/valkey && chmod 777 /var/run/valkey
   export REDIS_SOCKET="${REDIS_SOCKET:-/var/run/valkey/valkey.sock}"
-  export REDIS_HOST="127.0.0.1"
-  export REDIS_PORT="${REDIS_PORT:-6379}"
+  unset REDIS_HOST
+  unset REDIS_PORT
+  unset REDIS_PASSWORD
+  unset REDIS_DB
   CACHE_BIN=$(command -v valkey-server || command -v redis-server)
 
   if [ "${LOW_MEM}" = "true" ]; then
@@ -24,8 +27,7 @@ if [ -z "${REDIS_HOST:-}" ] || [ "${REDIS_HOST}" = "127.0.0.1" ] || [ "${REDIS_H
       --maxmemory 24mb \
       --maxmemory-policy allkeys-lru \
       --loglevel warning \
-      --bind 127.0.0.1 \
-      --port "${REDIS_PORT}" \
+      --port 0 \
       --unixsocket "${REDIS_SOCKET}" \
       --unixsocketperm 777
   else
@@ -35,12 +37,11 @@ if [ -z "${REDIS_HOST:-}" ] || [ "${REDIS_HOST}" = "127.0.0.1" ] || [ "${REDIS_H
       --appendonly no \
       --maxmemory-policy noeviction \
       --loglevel warning \
-      --bind 127.0.0.1 \
-      --port "${REDIS_PORT}" \
+      --port 0 \
       --unixsocket "${REDIS_SOCKET}" \
       --unixsocketperm 777
   fi
-  echo "[all-in-one] Embedded Valkey/Redis started"
+  echo "[all-in-one] Embedded Valkey/Redis started on socket ${REDIS_SOCKET}"
 fi
 
 # 2. Миграции запускаются СТРОГО ПО ОЧЕРЕДИ до старта серверов, чтобы не создавать пик RAM на 512 МБ

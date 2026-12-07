@@ -41,9 +41,7 @@ ENV APP_PORT=3000 \
     BILLING_PORT=4000 \
     DB_SCHEMA=billing \
     LOW_MEMORY_MODE=true \
-    REDIS_SOCKET=/var/run/valkey/valkey.sock \
-    REDIS_HOST=127.0.0.1 \
-    REDIS_PORT=6379
+    REDIS_SOCKET=/var/run/valkey/valkey.sock
 
 EXPOSE 3000 4000
 WORKDIR /opt/app
