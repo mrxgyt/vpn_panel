@@ -10,12 +10,16 @@ datasource db {
 enum Tier {
   FREE
   PRO
+
+  @@map("app_billing_tier")
 }
 
 enum PaymentStatus {
   PENDING
   SUCCEEDED
   CANCELED
+
+  @@map("app_billing_payment_status")
 }
 
 /// Тариф. Создаётся из config/plans.json при старте, далее редактируется через админ API.
@@ -42,6 +46,8 @@ model Plan {
   sortOrder            Int      @default(0)
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
+
+  @@map("app_billing_plans")
 }
 
 /// Устройство (бесплатный пользователь без регистрации). Идентифицируется по HWID.
@@ -62,6 +68,7 @@ model Device {
   lastSeenAt        DateTime  @default(now())
 
   @@index([accountId])
+  @@map("app_billing_devices")
 }
 
 /// Аккаунт с email/паролем — нужен для покупки и использования Pro.
@@ -80,6 +87,8 @@ model Account {
   payments          Payment[]
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
+
+  @@map("app_billing_accounts")
 }
 
 model Payment {
@@ -99,4 +108,5 @@ model Payment {
 
   @@unique([provider, externalId])
   @@index([accountId])
+  @@map("app_billing_payments")
 }

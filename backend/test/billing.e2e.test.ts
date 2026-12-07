@@ -302,14 +302,14 @@ describe('Billing API E2E', () => {
         return { status: res.status, data };
     }
 
-    it('appends schema=billing safely when sharing a single Postgres addon', () => {
+    it('uses public schema safely for app_billing_* tables when sharing a single Postgres addon', () => {
         assert.equal(
             withDatabaseSchema('postgresql://u:p@host:5432/nfdb?sslmode=require', 'billing'),
-            'postgresql://u:p@host:5432/nfdb?sslmode=require&schema=billing',
+            'postgresql://u:p@host:5432/nfdb?sslmode=require&schema=public',
         );
         assert.equal(
-            withDatabaseSchema('postgresql://u:p@host:5432/nfdb?schema=public', 'billing'),
-            'postgresql://u:p@host:5432/nfdb?schema=public',
+            withDatabaseSchema('postgresql://u:p@host:5432/nfdb?schema=custom', 'billing'),
+            'postgresql://u:p@host:5432/nfdb?schema=custom',
         );
     });
 

@@ -39,7 +39,7 @@ RUN sed -i 's/\r$//' /usr/local/bin/start-all.sh \
 ENV APP_PORT=3000 \
     METRICS_PORT=3001 \
     BILLING_PORT=4000 \
-    DB_SCHEMA=billing \
+    DB_SCHEMA=public \
     LOW_MEMORY_MODE=true \
     REDIS_SOCKET=/var/run/valkey/valkey.sock
 
